@@ -10,10 +10,20 @@ export interface User {
   id: string;
   email: string;
   isAdmin: boolean;
+  /** False until the person opens the link in the confirmation email. */
+  emailVerified: boolean;
   createdAt: number;
 }
 
-const desktop = isTauri();
+/** What the login screen can offer, from the server. */
+export interface AuthOptions {
+  /** Turnstile site key for the bot check, or null when the check is off. */
+  turnstileSiteKey: string | null;
+  /** Confirmation and password reset emails can be sent. */
+  email: boolean;
+}
+
+export const desktop = isTauri();
 const platform = desktop ? 'desktop' : 'web';
 // web: same site (/api). desktop: the live site, or VITE_API_URL while developing.
 const base = desktop ? import.meta.env.VITE_API_URL || 'https://chordcraft-60z.pages.dev' : '';
@@ -21,6 +31,7 @@ const base = desktop ? import.meta.env.VITE_API_URL || 'https://chordcraft-60z.p
 const TOKEN_KEY = 'chordcraft.session';
 const USER_KEY = 'chordcraft.user';
 const KNOWN_KEY = 'chordcraft.hasAccount';
+const OPTIONS_KEY = 'chordcraft.authOptions';
 
 function storage(action: (s: Storage) => string | null | void) {
   try {
@@ -91,17 +102,76 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 type Session = { user: User; token?: string };
 
-async function enter(path: 'signup' | 'login', email: string, password: string) {
+async function enter(path: 'signup' | 'login' | 'reset-password', body: Record<string, unknown>) {
   const { user, token } = await call<Session>(`/auth/${path}`, {
     method: 'POST',
-    body: JSON.stringify({ email, password, platform }),
+    body: JSON.stringify({ platform: link.fromDesktop ? 'desktop' : platform, ...body }),
   });
   remember(user, token);
   return user;
 }
 
-export const signUp = (email: string, password: string) => enter('signup', email, password);
-export const logIn = (email: string, password: string) => enter('login', email, password);
+/** `turnstile` is the bot check token, when the check is on. */
+export const signUp = (email: string, password: string, turnstile?: string) => enter('signup', { email, password, turnstile });
+export const logIn = (email: string, password: string) => enter('login', { email, password });
+/** Sets a new password from the emailed link, and logs in. */
+export const resetPassword = (token: string, password: string) => enter('reset-password', { token, password });
+
+/** Emails a link to choose a new password. Succeeds whether or not the email has an account. */
+export async function forgotPassword(email: string, turnstile?: string) {
+  await call('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, turnstile }) });
+}
+
+/** Confirms the email with the token from the emailed link. */
+export async function verifyEmail(token: string) {
+  await call('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+/** Emails a new confirmation link to the logged in person. */
+export async function resendVerification() {
+  await call('/auth/resend-verification', { method: 'POST' });
+}
+
+const NO_OPTIONS: AuthOptions = { turnstileSiteKey: null, email: false };
+
+/** The last known options, so the login screen can draw right away. */
+export function cachedOptions(): AuthOptions {
+  try {
+    return { ...NO_OPTIONS, ...(JSON.parse(storage((s) => s.getItem(OPTIONS_KEY)) ?? '{}') as Partial<AuthOptions>) };
+  } catch {
+    return NO_OPTIONS;
+  }
+}
+
+export async function fetchOptions(): Promise<AuthOptions> {
+  const options = { ...NO_OPTIONS, ...(await call<Partial<AuthOptions>>('/auth/options')) };
+  storage((s) => s.setItem(OPTIONS_KEY, JSON.stringify(options)));
+  return options;
+}
+
+/**
+ * What the page address asks for. Emailed links open /app/?verify=… or /app/?reset=…,
+ * and the desktop app opens /app/?mode=signup&from=desktop in the browser.
+ */
+function readLink() {
+  const params = desktop ? new URLSearchParams() : new URLSearchParams(location.search);
+  const mode = params.get('mode');
+  const modes = ['signup', 'login', 'forgot'] as const;
+  return {
+    verify: params.get('verify'),
+    reset: params.get('reset'),
+    mode: modes.find((m) => m === mode) ?? null,
+    fromDesktop: params.get('from') === 'desktop',
+  };
+}
+
+export const link = readLink();
+
+/** Removes one-time link details from the address bar, so a reload or a shared URL doesn't reuse them. */
+export function clearLink() {
+  if (desktop || !location.search) return;
+  history.replaceState(history.state, '', location.pathname + location.hash);
+}
 
 /** The logged in account. Throws ApiError 401 when logged out, or status 0 when offline. */
 export async function fetchMe() {

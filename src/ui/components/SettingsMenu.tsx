@@ -1,10 +1,11 @@
 import { Menu } from '@base-ui/react/menu';
 import { Toolbar } from '@base-ui/react/toolbar';
-import { ChartColumn, Check, LogOut, Settings2, Trash2 } from 'lucide-react';
+import { ChartColumn, Check, LogOut, MailWarning, Settings2, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { openSitePage } from '../../auth/api';
 import { useAuth } from '../../auth/AuthGate';
 import { DeleteAccountDialog } from '../../auth/DeleteAccountDialog';
+import { useResendVerification } from '../../auth/VerifyEmailBanner';
 import type { Settings, ThemeSetting } from '../../storage/db';
 import { updateSettings } from '../../storage/settings';
 import {
@@ -34,6 +35,8 @@ function CheckSlot({ children }: { children: ReactNode }) {
 export function SettingsMenu({ settings }: { settings: Settings }) {
   const auth = useAuth();
   const [deleting, setDeleting] = useState(false);
+  const verification = useResendVerification();
+  const unconfirmed = !auth.user.emailVerified && auth.emailEnabled;
   return (
     <>
       <Menu.Root>
@@ -99,7 +102,18 @@ export function SettingsMenu({ settings }: { settings: Settings }) {
                 <p className="truncate px-2.5 pb-1.5 text-sm text-fg-muted" title={auth.user.email}>
                   {auth.user.email}
                   {auth.offline && ' · offline'}
+                  {unconfirmed && ' · not confirmed'}
                 </p>
+                {unconfirmed && (
+                  <Menu.Item
+                    className={menuItemClass}
+                    onClick={() => void verification.resend()}
+                    disabled={auth.offline || verification.busy}
+                  >
+                    <MailWarning size={15} aria-hidden />
+                    <span className="flex-1">Send confirmation email</span>
+                  </Menu.Item>
+                )}
                 {auth.user.isAdmin && (
                   <Menu.Item className={menuItemClass} onClick={() => openSitePage('/admin')}>
                     <ChartColumn size={15} aria-hidden />

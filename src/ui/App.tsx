@@ -7,6 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { AArrowDown, AArrowUp, ClipboardPaste, FilePlus2, Guitar, PanelLeft } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AuthGate } from '../auth/AuthGate';
+import { VerifyEmailBanner } from '../auth/VerifyEmailBanner';
 import { transposeKey } from '../core/notes';
 import { sectionLabelFor } from '../core/section';
 import { chordSequence, removeChordAt, replaceChordAt, transposeSource } from '../core/sheet';
@@ -416,6 +417,8 @@ function Workspace() {
             </Toolbar.Root>
             <WindowControls />
           </header>
+
+          <VerifyEmailBanner className={cn('me-2 mb-2', !sidebarInline && 'ms-2')} />
 
           <main
             className={cn(
