@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B332C"/><stop offset="1" stop-color="#1A1512"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.14"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F8BC5C"/><stop offset="1" stop-color="#E8902F"/>
+    </linearGradient>
+  </defs>
+  <rect x="72" y="72" width="880" height="880" rx="200" fill="url(#bg)"/>
+  <rect x="72" y="72" width="880" height="880" rx="200" fill="url(#sheen)"/>
+  <rect x="73.5" y="73.5" width="877" height="877" rx="198.5" fill="none" stroke="#fff" stroke-opacity="0.16" stroke-width="3"/>
+  <g fill="none" stroke="url(#amber)" stroke-width="68" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M362 312 H284 V712 H362"/>
+    <path d="M662 312 H740 V712 H662"/>
+  </g>
+  <g fill="#FFF4E2" transform="translate(16 -4)">
+    <ellipse cx="478" cy="616" rx="76" ry="57" transform="rotate(-22 478 616)"/>
+    <rect x="514" y="352" width="46" height="266" rx="23"/>
+    <path d="M537 348 C 558 348 568 364 586 382 C 618 414 642 438 638 490 C 636 510 628 528 618 540 C 624 506 614 472 590 452 C 574 438 558 432 537 430 Z"/>
+  </g>
+</svg>
