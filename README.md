@@ -1,3 +1,5 @@
+> **This repository has moved.** ChordCraft is now open source in one repository: **https://github.com/Joshtri/chordcraft**. This one is archived and no longer updated.
+
 # ChordCraft
 
 Write lyrics with chords, paste songs from Ultimate Guitar, fix any chord in one click, and see how to play it on a fretboard diagram. Runs in the browser and as a desktop app (Tauri) from the same code.
